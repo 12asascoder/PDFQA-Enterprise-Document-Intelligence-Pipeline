@@ -96,6 +96,25 @@ mark { background: var(--mark); color: inherit; }
 progress { appearance: none; display: block; width: min(24rem, 100%); height: 6px; margin-top: .45rem; border: 0; background: var(--rule); }
 progress::-webkit-progress-bar { background: var(--rule); } progress::-webkit-progress-value { background: var(--series); transition: width .5s; } progress::-moz-progress-bar { background: var(--series); }
 
+/* analysis */
+.sheet { background: var(--sheet); }
+#analyse { display: flex; flex-wrap: wrap; gap: .7rem; max-width: 52rem; }
+#analyse input { flex: 1 1 18rem; min-width: 0; padding: .7rem .9rem; border: 1.5px solid var(--context); border-radius: 3px; background: var(--page); }
+#analyse .button.canary:hover { background: var(--mint); }
+.cover { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 2rem; }
+.cover caption { text-align: left; color: var(--soft); padding-bottom: .8rem; }
+.cover th { text-align: left; font-weight: 500; padding: .4rem 1.4rem .4rem 0; vertical-align: middle; } .cover tbody th { width: 28%; overflow-wrap: anywhere; } .cover thead th { font-weight: 680; }
+.cover td { padding: .28rem 1.4rem .28rem 0; }
+.cell { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .15rem 0; background: none; border: 0; text-align: left; } .cell:hover:not(:disabled) { text-decoration: underline; } .cell:disabled { cursor: default; color: var(--soft); }
+.cell i { height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--series); transform-origin: left; animation: grow .7s cubic-bezier(.2, .8, .2, 1); } .cell:disabled i { background: var(--rule); }
+.cell .track { flex: 1; display: flex; } .cell b { font-weight: 560; width: 3.2rem; font-variant-numeric: tabular-nums; }
+@keyframes grow { from { transform: scaleX(0); } }
+.pick { display: flex; flex-wrap: wrap; gap: .5rem; margin: 3rem 0 1.6rem; } .pick button { background: none; border: 1.5px solid var(--context); border-radius: 3px; padding: .5rem .95rem; } .pick [aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.detail { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6rem 3.5rem; } .detail h3 { font-size: 1.12rem; font-weight: 680; margin-bottom: .8rem; }
+.years { position: relative; } .years svg { width: 100%; display: block; overflow: visible; } .years text { fill: var(--soft); font-size: 13px; } .years rect.bar { fill: var(--series); } .years g:hover rect.bar { opacity: .7; } .years .tip { background: var(--ink); color: var(--page); white-space: nowrap; }
+.who { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; } .who button { background: none; border: 0; padding: 0; text-decoration: underline; } .who span { color: var(--soft); }
+.quotes { grid-column: 1 / -1; } .quotes ul { columns: 2; column-gap: 3.5rem; } .quotes li { break-inside: avoid; padding: .9rem 0; border-top: 1px solid var(--rule); } .quotes button { display: block; margin-top: .35rem; background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; color: var(--soft); }
+
 /* names */
 .names { display: grid; grid-template-columns: minmax(15rem, 21rem) 1fr; gap: 1rem 3rem; }
 .names-copy p { margin: .9rem 0 1.3rem; color: #cdd4ff; }
@@ -158,6 +177,8 @@ dialog::backdrop { background: rgb(11 16 56 / .72); }
   .bar nav { display: none; } .bar .button { margin-left: auto; }
   .hero { display: block; } #scene { position: relative; height: 46svh; margin-top: 3.8rem; display: block; }
   .desk, .searched .desk { width: 100%; padding: 1rem var(--gutter) 3rem; } .results { max-height: none; }
+  .detail { grid-template-columns: minmax(0, 1fr); } .quotes ul { columns: 1; }
+  .cover, .cover caption, .cover tbody, .cover tr, .cover th, .cover td { display: block; width: auto !important; padding: .1rem 0; } .cover thead { display: none; } .cover tr { padding: .7rem 0; border-top: 1px solid var(--rule); } .cover td::before { content: attr(data-topic); font-size: .85rem; color: var(--soft); }
   .names, .speed, .source-body { grid-template-columns: minmax(0, 1fr); } .orbit { min-height: 25rem; } #descent { height: 20rem; }
   .source-body { overflow: auto; } .source-body > * { overflow: visible; }
   .doc .acts { grid-column: 2; grid-row: auto; } .foot { grid-template-columns: 1fr 1fr; } .foot > div { grid-column: 1 / -1; }

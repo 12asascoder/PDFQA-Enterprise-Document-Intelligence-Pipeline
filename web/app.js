@@ -11,7 +11,14 @@ const count = (n, one, many = one + "s") => `${n.toLocaleString("en")} ${n === 1
 const bare = (name) => name.replace(/\.(pdf|txt)$/i, "").replaceAll("_", " ");
 const where = (p) => (p.page ? `Page ${p.page}` : "Text file");
 
+// On the static site there is no server: the same requests are answered in this tab.
+const local = document.querySelector('meta[name="pdfqa-mode"]') ? await import("./browser.js") : null;
+const fileUrl = local?.fileUrl ?? ((id) => `/api/documents/${id}/file`);
+const pageImage = local?.pageImage ?? ((id) => `/api/passages/${id}/page.png`);
+if (local) document.querySelectorAll('footer a[href^="/"]').forEach((a) => a.remove());
+
 async function api(path, options) {
+  if (local) return local.handle(path, options);
   let r;
   try { r = await fetch("/api/" + path, options); } catch { throw new Error("Can't reach PDFQA. Check that app.py is still running."); }
   if (r.ok) return r.status === 204 ? null : r.json();
@@ -46,7 +53,7 @@ let shown = 50, passages = -1, wasActive = false, timer, confirming = null;
 function describe(d) {
   if (d.status === "queued") return "Waiting";
   if (d.status === "reading") return d.total ? `Reading page ${d.done} of ${d.total}` : "Checking the file";
-  if (d.status === "indexing") return `Indexing passage ${d.done} of ${d.total}`;
+  if (d.status === "indexing") return d.note || `Indexing passage ${d.done} of ${d.total}`;
   if (d.status === "failed") return d.error;
   return [d.pages && count(d.pages, "page"), d.ocr_pages && `${count(d.ocr_pages, "page")} read from scans`,
     d.empty_pages && `${count(d.empty_pages, "page")} without text`, d.topics.length && `Mentions ${d.topics.slice(0, 4).join(", ")}`].filter(Boolean).join(". ");
@@ -61,7 +68,7 @@ function row(d) {
     el("div", { className: "acts" },
       d.status === "ready" && act("Search in this", () => { setScope(d); $("query").focus(); }),
       d.status === "failed" && act("Retry", async () => { await post(`documents/${d.id}/retry`); refresh(); }),
-      el("a", { href: `/api/documents/${d.id}/file`, target: "_blank", rel: "noopener", textContent: "Open" }),
+      el("a", { href: fileUrl(d.id), target: "_blank", rel: "noopener", textContent: "Open" }),
       confirming === d.id
         ? act("Confirm remove", async () => { confirming = null; await api(`documents/${d.id}`, { method: "DELETE" }); if (scope?.id === d.id) setScope(null); refresh(); }, "sure")
         : act("Remove", () => { confirming = d.id; refresh(); setTimeout(() => { if (confirming === d.id) { confirming = null; refresh(); } }, 5000); })),
@@ -98,6 +105,7 @@ async function refresh() {
       passages = s.passages;
       sheets.setPoints((await api("map")).points);
       await listNames();
+      if (document.activeElement !== $("topics")) analysed ? analyse($("topics").value) : firstAnalysis(docs);
     }
     if (wasActive && !s.active) say(s.failed ? `Finished. ${count(s.failed, "document")} couldn't be read; see the library below.` : "Everything is read and searchable.");
     wasActive = s.active > 0;
@@ -133,7 +141,7 @@ addEventListener("dragover", (e) => carriesFiles(e) && e.preventDefault());
 addEventListener("drop", (e) => { if (!carriesFiles(e)) return; e.preventDefault(); depth = 0; $("dropping").hidden = true; upload(e.dataTransfer.files); });
 
 /* ---- search ---- */
-let scope = null, turn = 0;
+let scope = null, turn = 0, upgraded = false;
 const hero = $("top");
 
 function setScope(doc) {
@@ -149,8 +157,19 @@ const run = attempt(async (query) => {
   try {
     const found = await post("search", { query, doc_ids: scope ? [scope.id] : null });
     if (mine === turn) showResults(found);
+    if (local && !upgraded) upgrade();
   } finally { if (mine === turn) $("search").ariaBusy = "false"; }
 });
+/** Static site: once the model arrives, repeat the question on screen by meaning. */
+async function upgrade() {
+  upgraded = true;
+  const tick = setInterval(() => say(local.modelProgress()), 500);
+  const ok = await local.modelReady();
+  clearInterval(tick);
+  say(ok ? "" : "The model that searches by meaning couldn't load, so results match keywords only.");
+  if (!ok) upgraded = false;
+  else if (hero.classList.contains("searched")) run($("query").value.trim());
+}
 const ask = (q) => { $("query").value = q; run(q); hero.scrollIntoView(); };
 function reset() { turn++; hero.classList.remove("searched"); $("results").hidden = true; sheets.raise([]); say(""); }
 $("search").onsubmit = (e) => { e.preventDefault(); const q = $("query").value.trim(); q ? run(q) : reset(); };
@@ -173,7 +192,7 @@ function showResults({ answer, hits, stats }) {
       b.onpointerleave = b.onblur = () => sheets.light(null);
       return b;
     }),
-    el("p", { className: "timing", textContent: `${(stats.total_ms / 1000).toFixed(2)} seconds. Finding by meaning took ${stats.meaning_ms} ms, keywords ${stats.keyword_ms} ms; the rest was re-reading the best matches.` }));
+    el("p", { className: "timing", textContent: stats.note ?? `${(stats.total_ms / 1000).toFixed(2)} seconds. Finding by meaning took ${stats.meaning_ms} ms, keywords ${stats.keyword_ms} ms; the rest was re-reading the best matches.` }));
   sheets.raise(hits);
 }
 
@@ -181,16 +200,94 @@ function showResults({ answer, hits, stats }) {
 const openPassage = attempt(async (id, sentence) => {
   const p = await api(`passages/${id}`), body = $("source-body");
   $("source-title").textContent = `${bare(p.name)}${p.page ? `, page ${p.page}` : ""}`;
-  $("source-file").href = `/api/documents/${p.doc_id}/file${p.page ? `#page=${p.page}` : ""}`;
+  $("source-file").href = `${fileUrl(p.doc_id)}${p.page ? `#page=${p.page}` : ""}`;
   const quote = el("div", {}, el("div", { className: "quote" },
     p.before && el("span", { className: "near", textContent: p.before + "\n\n" }), el("mark", { textContent: p.text }), p.after && el("span", { className: "near", textContent: "\n\n" + p.after })),
     el("div", { className: "tags" }, ...p.entities.map((e) => el("button", { textContent: e.name, onclick: () => { $("source").close(); showName(e.id); $("names").scrollIntoView(); } }))));
   body.className = "source-body" + (p.kind === "pdf" ? "" : " text");
-  body.replaceChildren(...(p.kind === "pdf" ? [el("div", { className: "paper" }, el("img", { src: `/api/passages/${id}/page.png`, alt: `Page ${p.page} of ${bare(p.name)} with the passage highlighted` }))] : []), quote);
+  body.replaceChildren(...(p.kind === "pdf" ? [el("div", { className: "paper" }, el("img", { src: await pageImage(id), alt: `Page ${p.page} of ${bare(p.name)} with the passage highlighted` }))] : []), quote);
   if (!$("source").open) $("source").showModal();
   quote.querySelector("mark").scrollIntoView({ block: "center" });
 });
 $("source").onclick = (e) => { if (e.target === $("source")) $("source").close(); };
+
+/* ---- analysis ---- */
+let analysed = false, table = [];
+const analyse = async (text) => {
+  const topics = text.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 3), out = $("analysis-out");
+  if (!topics.length) return;
+  try {
+    const found = await api("analysis?" + topics.map((t) => `topic=${encodeURIComponent(t)}`).join("&"));
+    analysed = true;
+    const empty = found.filter((f) => !f.passages).map((f) => f.topic);
+    $("analysis-notice").textContent = empty.length ? `No passages mention ${empty.join(" or ")}.` : "";
+    const share = (f, id) => { const d = f.documents.find((d) => d.id === id); return d?.total ? (d.hits / d.total) * 100 : 0; };
+    const rows = found[0].documents.map((d) => ({ ...d, all: found.map((f) => share(f, d.id)) }))
+      .sort((a, b) => b.all.reduce((x, y) => x + y) - a.all.reduce((x, y) => x + y));
+    table = [["Document", ...found.flatMap((f) => [`${f.topic} (passages)`, `${f.topic} (% of document)`])],
+      ...rows.map((r) => [bare(r.name), ...found.flatMap((f, i) => [f.documents.find((d) => d.id === r.id).hits, r.all[i].toFixed(1)])])];
+    $("csv").hidden = false;
+    const most = Math.max(1, ...rows.flatMap((r) => r.all));
+    const cell = (r, i) => {
+      const bar = el("i"), n = r.all[i];
+      bar.style.width = `${(n / most) * 100}%`;
+      const b = el("button", { className: "cell", disabled: !n, title: n ? `Search for ${found[i].topic} in this document` : "Not mentioned", onclick: () => { setScope(r); ask(found[i].topic); } },
+        el("b", { textContent: n ? (n < 1 ? "<1%" : `${Math.round(n)}%`) : "0%" }), el("span", { className: "track" }, bar));
+      const td = el("td", {}, b); td.dataset.topic = found[i].topic;
+      return td;
+    };
+    const head = (text) => el("th", { scope: "col", textContent: text });
+    const cover = el("table", { className: "cover" }, el("caption", { textContent: `Share of each document's passages that mention the topic.${rows.length > 15 ? ` Showing the top 15 of ${rows.length}; the CSV has them all.` : ""}` }),
+      el("thead", {}, el("tr", {}, head("Document"), ...found.map((f) => head(f.topic)))),
+      el("tbody", {}, ...rows.slice(0, 15).map((r) => el("tr", {}, el("th", { scope: "row", textContent: bare(r.name) }), ...found.map((_, i) => cell(r, i))))));
+    const detail = el("div", { className: "detail" }), withHits = found.filter((f) => f.passages);
+    const picks = withHits.map((f) => el("button", { textContent: `${f.topic}, ${count(f.passages, "passage")}`, onclick: () => show(f) }));
+    const show = (f) => {
+      picks.forEach((b, i) => (b.ariaPressed = String(withHits[i] === f)));
+      detail.replaceChildren(
+        el("div", {}, el("h3", { textContent: "Years mentioned alongside it" }), f.years.length ? yearChart(f.years) : el("p", { textContent: "No years appear in these passages." })),
+        el("div", {}, el("h3", { textContent: "Names mentioned alongside it" }), f.names.length ? el("div", { className: "who" }, ...f.names.map((n) => el("div", {}, el("button", { textContent: n.name, onclick: () => { showName(n.id); $("names").scrollIntoView(); } }), el("span", { textContent: ` ${n.passages}` })))) : el("p", { textContent: "None found." })),
+        el("div", { className: "quotes" }, el("h3", { textContent: "Figures quoted" }), f.figures.length ? el("ul", {}, ...f.figures.map((q) => el("li", {}, q.text, el("button", { textContent: `${bare(q.name)}${q.page ? `, page ${q.page}` : ""}`, onclick: () => openPassage(q.passage_id) })))) : el("p", { textContent: "No sentence pairs this topic with a figure." })));
+    };
+    out.replaceChildren(cover, el("div", { className: "pick" }, ...picks), detail);
+    if (withHits.length) show(withHits[0]);
+  } catch (e) { $("analysis-notice").textContent = e.message; }
+};
+
+function yearChart(years) {
+  const W = 520, H = 210, B = 26, T = 18, counts = new Map(years), from = Math.max(years[0][0], 2005), to = Math.min(years.at(-1)[0], 2060);
+  const span = Array.from({ length: Math.max(1, to - from + 1) }, (_, i) => from + i), most = Math.max(...span.map((y) => counts.get(y) ?? 0), 1), step = W / span.length;
+  const ns = "http://www.w3.org/2000/svg", s = (tag, attrs, text) => { const n = document.createElementNS(ns, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
+  const peak = span.reduce((a, b) => ((counts.get(b) ?? 0) > (counts.get(a) ?? 0) ? b : a)), svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Passages by year mentioned. ${peak} comes up most, in ${counts.get(peak)}.` }), tip = el("div", { className: "tip", hidden: true });
+  svg.append(s("line", { x1: 0, x2: W, y1: H - B, y2: H - B, stroke: "var(--rule)" }));
+  span.forEach((y, i) => {
+    const n = counts.get(y) ?? 0, h = (n / most) * (H - B - T), g = s("g", {});
+    g.append(s("rect", { x: i * step, y: 0, width: step, height: H - B, fill: "transparent" }), s("rect", { class: "bar", x: i * step + 1, y: H - B - h, width: Math.max(1, Math.min(24, step - 2)), height: h, rx: Math.min(3, step / 4) }));
+    if (y % 10 === 0 || span.length < 8) g.append(s("text", { x: i * step, y: H - 6 }, y));
+    if (y === peak) g.append(s("text", { x: Math.min(i * step, W - 90), y: H - B - h - 6 }, `${y}: ${n}`));
+    g.onpointerenter = () => { tip.hidden = false; tip.textContent = `${y}: ${count(n, "passage")}`; tip.style.left = `${Math.min(((i * step) / W) * svg.clientWidth, svg.clientWidth - tip.offsetWidth)}px`; tip.style.top = "0"; };
+    svg.append(g);
+  });
+  svg.onpointerleave = () => (tip.hidden = true);
+  return el("div", { className: "years" }, svg, tip);
+}
+$("analyse").onsubmit = (e) => { e.preventDefault(); analyse($("topics").value); };
+$("csv").onclick = () => {
+  // A leading = + - or @ would run as a formula when opened in a spreadsheet.
+  const safe = (v) => (typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : v), csv = table.map((r) => r.map((v) => `"${String(safe(v)).replaceAll('"', '""')}"`).join(",")).join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })), download: "pdfqa-analysis.csv" });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+/** Start with what the library itself talks about most. */
+function firstAnalysis(docs) {
+  const tally = new Map();
+  for (const d of docs) for (const t of d.topics) tally.set(t, (tally.get(t) ?? 0) + 1);
+  const top = [...tally].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t);
+  if (!top.length) return;
+  $("topics").value = top.join(", ");
+  analyse($("topics").value);
+}
 
 /* ---- names ---- */
 let current = null;

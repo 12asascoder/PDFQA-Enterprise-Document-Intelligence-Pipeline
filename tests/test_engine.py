@@ -93,6 +93,20 @@ def test_upload_search_cite_and_delete(cfg, tmp_path):
         assert c.get("/api/entities").json() == [] and not list(cfg.files_dir.iterdir())
 
 
+def test_analysis_counts_years_figures_and_names(cfg, tmp_path):
+    text = "Acme cut water use by 30 percent in 2024 and aims for half of that by 2030."
+    with TestClient(create_app(cfg, FakeModels())) as c:
+        upload(c, pdf(tmp_path / "a.pdf", [text, PAGES[2]]))
+        upload(c, pdf(tmp_path / "b.pdf", [PAGES[0]]))
+        wait(c)
+        water, nothing = c.get("/api/analysis", params={"topic": ["water", "zeppelin"]}).json()
+        assert {d["name"]: (d["hits"], d["total"]) for d in water["documents"]} == {"a.pdf": (1, 2), "b.pdf": (0, 1)}
+        assert water["years"] == [[2024, 1], [2030, 1]]
+        assert water["figures"][0]["text"] == text and water["figures"][0]["page"] == 1
+        assert water["names"][0]["name"] == "Acme" and nothing["passages"] == 0
+        assert c.get("/api/analysis").status_code == 422
+
+
 def test_interrupted_document_resumes_from_saved_pages(cfg, tmp_path, monkeypatch):
     app = create_app(cfg, FakeModels())
     ing = app.state.ingestor

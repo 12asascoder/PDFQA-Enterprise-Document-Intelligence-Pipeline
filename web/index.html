@@ -22,6 +22,7 @@
   <a class="brand" href="#top">pdfqa</a>
   <nav aria-label="Page">
     <a href="#library">Library</a>
+    <a href="#analysis">Analysis</a>
     <a href="#names">Names</a>
     <a href="#speed">Speed</a>
   </nav>
@@ -60,6 +61,23 @@
       </button>
       <ul class="docs" id="docs"></ul>
       <button class="button line" id="more" hidden>Show more documents</button>
+    </div>
+  </section>
+
+  <section class="band sheet" id="analysis">
+    <div class="wrap">
+      <div class="head">
+        <h2>Compare what your documents cover</h2>
+        <p>Enter up to three topics, separated by commas, to see who writes about them most, the years that come up and the figures quoted.</p>
+      </div>
+      <form id="analyse">
+        <label class="sr" for="topics">Topics to compare</label>
+        <input id="topics" type="text" maxlength="200" autocomplete="off" placeholder="renewable energy, water">
+        <button class="button canary">Analyse</button>
+        <button class="button line" type="button" id="csv" hidden>Download CSV</button>
+      </form>
+      <p class="notice" id="analysis-notice" role="status"></p>
+      <div id="analysis-out"></div>
     </div>
   </section>
 
@@ -120,7 +138,7 @@
           <button data-theme-set="dark" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.500 9.500Z"/></svg></button>
         </div>
       </div>
-      <nav aria-label="Product"><h3>Product</h3><a href="#query">Search</a><a href="#library">Library</a><a href="#names">Names</a><a href="#speed">Speed</a></nav>
+      <nav aria-label="Product"><h3>Product</h3><a href="#query">Search</a><a href="#library">Library</a><a href="#analysis">Analysis</a><a href="#names">Names</a><a href="#speed">Speed</a></nav>
       <nav aria-label="Developers"><h3>Developers</h3><a href="/docs">API reference</a><a href="/api/status">System status</a><a href="https://github.com/12asascoder/PDFQA-Enterprise-Document-Intelligence-Pipeline">Source code</a></nav>
       <nav aria-label="Dataset"><h3>Dataset</h3><a href="https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark">pdfQA-Benchmark</a></nav>
     </div>

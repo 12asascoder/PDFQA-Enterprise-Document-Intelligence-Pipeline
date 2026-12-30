@@ -4,6 +4,7 @@
     python app.py add FOLDER...   add PDFs or text files, then process the queue
     python app.py download        fetch the pdfQA-Benchmark PDFs, then process them
     python app.py bench           measure how search work grows with library size
+    python app.py site            build the static demo for GitHub Pages into _site/
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ def add(paths: list[Path]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "add", "download", "bench"])
+    parser.add_argument("command", nargs="?", default="serve", choices=["serve", "add", "download", "bench", "site"])
     parser.add_argument("paths", nargs="*", type=Path)
     parser.add_argument("--host", default="127.0.0.1", help="there is no login, so keep this local")
     parser.add_argument("--port", type=int, default=8000)
@@ -57,6 +58,9 @@ def main() -> None:
         from downloader.dataset_downloader import DatasetDownloader
         DatasetDownloader(CONFIG).download_dataset()
         add([CONFIG.dataset_dir])
+    elif args.command == "site":
+        from engine.site import build
+        build()
     else:
         from engine.bench import run
         run()

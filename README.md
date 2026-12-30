@@ -8,8 +8,14 @@
 Search a library of PDFs by meaning, on your own computer, and open the exact page each result came from.</p>
 
 <p align="center">
-  <a href="#start">Start</a> &nbsp; <a href="#what-it-does">What it does</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#how-it-scales">How it scales</a> &nbsp; <a href="#api">API</a>
+  <a href="https://12asascoder.github.io/PDFQA-Enterprise-Document-Intelligence-Pipeline/"><b>Open the live site</b></a> &nbsp; <a href="#start">Start</a> &nbsp; <a href="#what-it-does">What it does</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#how-it-scales">How it scales</a> &nbsp; <a href="#api">API</a>
 </p>
+
+## Try it online
+
+**[Open the live site](https://12asascoder.github.io/PDFQA-Enterprise-Document-Intelligence-Pipeline/)** to search and analyse 14 sample reports without installing anything. You can add your own PDFs there too: they are read inside your browser tab, never uploaded, and gone when you close it. The first search downloads a 34 MB model.
+
+The installed app adds the layered index for large libraries, reading of scanned pages, a second model that re-reads the best matches, and a library that stays between visits.
 
 ## Start
 
@@ -38,6 +44,12 @@ Every sheet is a real passage, coloured by document and placed so that similar p
 <img src="docs/media/names.webp" alt="A turning 3D arrangement of names linked to the name in the middle" width="100%">
 
 Companies, people and places are picked out automatically. Choose one to see which names share its passages.
+
+### Compare what your documents cover
+
+<img src="docs/media/analysis.webp" alt="Typing two topics draws bars comparing how much each document covers them, then a chart of the years mentioned" width="100%">
+
+Enter up to three topics to see which documents write about them most, which years and names come up, and the figures quoted, each linked to its passage. Download the comparison as a CSV.
 
 ### Hold it in your hands
 
@@ -493,7 +505,7 @@ flowchart LR
 
 | Folder | What's in it |
 |---|---|
-| `engine/` | Storage, ingestion, vector index, search, API, benchmark |
+| `engine/` | Storage, ingestion, vector index, search, analysis, API, benchmark, static site |
 | `extraction/`, `ocr/`, `cleaner/`, `validation/` | Turning a PDF into clean text |
 | `web/` | The product page and its 3D scenes. No build step |
 | `samples/` | Text of 14 public sustainability reports |
@@ -523,6 +535,7 @@ python app.py                  # open the product page
 python app.py add ~/Reports    # add a whole folder
 python app.py download         # fetch and add the pdfQA-Benchmark PDFs
 python app.py bench            # measure scaling
+python app.py site             # build the online version into _site/
 python -m pytest               # run the tests
 ```
 
@@ -538,6 +551,8 @@ curl -F "files=@report.pdf" http://127.0.0.1:8000/api/documents
 curl http://127.0.0.1:8000/api/search \
   -H "Content-Type: application/json" \
   -d '{"query": "How is water use being reduced?"}'
+
+curl "http://127.0.0.1:8000/api/analysis?topic=water&topic=packaging"
 ```
 
 ---

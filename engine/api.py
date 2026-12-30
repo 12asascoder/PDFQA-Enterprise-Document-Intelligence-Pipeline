@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from config import CONFIG, PROJECT_ROOT, PipelineConfig
+from engine.analytics import analyse
 from engine.ingest import KINDS, Ingestor
 from engine.models import Models
 from engine.search import Search
@@ -152,6 +153,11 @@ def create_app(cfg: PipelineConfig = CONFIG, models: Models | None = None) -> Fa
             raise HTTPException(503, f"The search model could not load: {models.error}" if models.state == "failed"
                                 else "The search model is still loading. Try again in a moment.")
         return search(req.query.strip(), req.limit, req.doc_ids)
+
+    @app.get("/api/analysis")
+    def analysis(topic: list[str] = Query(min_length=1, max_length=3)):
+        """How up to three topics are covered across the library."""
+        return [analyse(store, t.strip()[:80]) for t in topic]
 
     def passage_row(pid: int) -> dict:
         row = store.passages([pid]).get(pid)

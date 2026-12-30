@@ -6,6 +6,9 @@ extracted_files/
 storage_data/
 logs/
 
+# Built demo site
+_site/
+
 # Python
 __pycache__/
 *.pyc
