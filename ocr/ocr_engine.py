@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 import pytesseract  # type: ignore[import-untyped]
-from pdf2image import convert_from_path  # type: ignore[import-untyped]
+import fitz  # type: ignore[import-untyped]  # PyMuPDF
 from PIL import Image
 
 from config import PipelineConfig
@@ -39,7 +39,7 @@ class OCREngine:
         """OCR a single page of *pdf_path* (0-indexed).
 
         Workflow:
-        1. Convert page → PIL Image via ``pdf2image``
+        1. Render page → PIL Image with PyMuPDF
         2. Preprocess with OpenCV
         3. Run ``pytesseract.image_to_string``
 
@@ -81,20 +81,12 @@ class OCREngine:
     ) -> Optional[Image.Image]:
         """Convert a single PDF page to a PIL Image."""
         try:
-
-            images = convert_from_path(
-                str(pdf_path),
-                dpi=self._cfg.ocr_dpi,
-                first_page=page_number + 1,   # pdf2image is 1-indexed
-                last_page=page_number + 1,
-                fmt="png",
-            )
-            if images:
-                return images[0]
-            return None
+            with fitz.open(str(pdf_path)) as doc:
+                pix = doc[page_number].get_pixmap(dpi=self._cfg.ocr_dpi, alpha=False)
+                return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
         except Exception as exc:
             logger.error(
-                "pdf2image conversion failed for %s page %d: %s",
+                "Could not render %s page %d: %s",
                 pdf_path.name, page_number, exc,
             )
             return None

@@ -1,3 +1,5 @@
+> Archived: this describes version 1. The current design is in the [README](../../README.md).
+
 # PDFQA Enterprise Document Intelligence Pipeline — Complete Documentation
 
 > **Version:** 1.0.0  

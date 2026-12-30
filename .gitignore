@@ -1,19 +1,17 @@
 # Dataset
 pdfQA-Benchmark/
-
-# Extracted output
 extracted_files/
 
-# Logs
+# Library, models and logs live on each machine
+storage_data/
 logs/
 
 # Python
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
+venv/
 
 # macOS
 .DS_Store
-
-# Virtual env
-.venv/
-venv/

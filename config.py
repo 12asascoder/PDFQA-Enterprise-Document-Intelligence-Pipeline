@@ -29,19 +29,19 @@ class PipelineConfig:
     # ------------------------------------------------------------------
     project_root: Path = PROJECT_ROOT
     dataset_dir: Path = PROJECT_ROOT / "pdfQA-Benchmark" / "real-pdfQA" / "01.2_Input_Files_PDF"
-    extracted_dir: Path = PROJECT_ROOT / "extracted_files"
     logs_dir: Path = PROJECT_ROOT / "logs"
     storage_data_dir: Path = PROJECT_ROOT / "storage_data"
 
     # ------------------------------------------------------------------
     # Semantic & Search settings
     # ------------------------------------------------------------------
-    db_path: Path = storage_data_dir / "pdfqa.db"
-    faiss_index_dir: Path = storage_data_dir / "faiss_index"
-    embedding_model: str = "all-MiniLM-L6-v2"
-    embedding_batch_size: int = 32
-    chunk_target_tokens: int = 512
-    chunk_overlap_tokens: int = 64
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dims: int = 384
+    rerank_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    embedding_batch_size: int = 16
+    chunk_chars: int = 900
+    chunk_overlap_chars: int = 150
+    max_upload_files: int = 50
 
     # ------------------------------------------------------------------
     # HuggingFace dataset
@@ -77,7 +77,7 @@ class PipelineConfig:
     # Worker / queue settings
     # ------------------------------------------------------------------
     worker_count: int = 4
-    queue_max_size: int = 0                  # 0 = unlimited
+    pages_per_task: int = 8                  # pages per unit of work, and per checkpoint
 
     # ------------------------------------------------------------------
     # Validation settings
@@ -123,13 +123,27 @@ class PipelineConfig:
     def ensure_directories(self) -> None:
         """Create all required directories if they do not exist."""
         for directory in (
-            self.dataset_dir,
-            self.extracted_dir,
             self.logs_dir,
             self.storage_data_dir,
-            self.faiss_index_dir,
+            self.files_dir,
         ):
             directory.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def db_path(self) -> Path:
+        return self.storage_data_dir / "library.db"
+
+    @property
+    def index_path(self) -> Path:
+        return self.storage_data_dir / "vectors.usearch"
+
+    @property
+    def files_dir(self) -> Path:
+        return self.storage_data_dir / "files"
+
+    @property
+    def models_dir(self) -> Path:
+        return self.storage_data_dir / "models"
 
     @property
     def pipeline_log_path(self) -> Path:

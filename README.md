@@ -1,305 +1,547 @@
-# 📄 PDFQA Enterprise Document Intelligence Pipeline
+<p align="center">
+  <img src="docs/media/hero.webp" alt="A stack of paper bursts into a 3D cloud of coloured sheets, one for each passage in the library" width="100%">
+</p>
 
-> **Production-ready**, end-to-end PDF processing pipeline that downloads the
-> [pdfQA-Benchmark](https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark) dataset
-> from Hugging Face, validates every PDF, intelligently extracts text, performs
-> OCR only when required, detects layout, and saves `.txt` files.
-> 
-> **✨ NEW:** Now featuring a complete **Semantic Intelligence Layer** with chunking, 
-> hybrid search (BM25 + FAISS), knowledge graph extraction, and a **FastAPI** server!
+<h1 align="center">pdfqa</h1>
+
+<p align="center"><b>Ask your documents. Get the page.</b><br>
+Search a library of PDFs by meaning, on your own computer, and open the exact page each result came from.</p>
+
+<p align="center">
+  <a href="#start">Start</a> &nbsp; <a href="#what-it-does">What it does</a> &nbsp; <a href="#how-it-works">How it works</a> &nbsp; <a href="#how-it-scales">How it scales</a> &nbsp; <a href="#api">API</a>
+</p>
+
+## Start
+
+You need [Python 3.12](https://www.python.org/downloads/).
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py
+```
+
+Open <http://127.0.0.1:8000>. The first start downloads about 150 MB of search models. Then choose **Try it with 14 sample reports**, or drop your own PDFs on the page.
+
+To read scanned pages, also install Tesseract: `brew install tesseract` or `sudo apt install tesseract-ocr`.
+
+## What it does
+
+### Ask a question, and the matching sheets come forward
+
+<img src="docs/media/search.webp" alt="Typing a question lifts eight readable sheets out of the 3D library beside a list of results" width="100%">
+
+Every sheet is a real passage, coloured by document and placed so that similar passages sit together. Click one to see its source page with the passage highlighted.
+
+### See who appears together
+
+<img src="docs/media/names.webp" alt="A turning 3D arrangement of names linked to the name in the middle" width="100%">
+
+Companies, people and places are picked out automatically. Choose one to see which names share its passages.
+
+### Hold it in your hands
+
+GitHub shows this model in 3D. Drag to turn it, or open the [full spiral](docs/media/library.stl).
+
+```stl
+solid pdfqa
+facet normal 0 0 -1
+ outer loop
+  vertex -10.50 -14.85 0.00
+  vertex -10.50 14.85 0.00
+  vertex 10.50 14.85 0.00
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex -10.50 -14.85 0.00
+  vertex 10.50 14.85 0.00
+  vertex 10.50 -14.85 0.00
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex -10.50 -14.85 0.70
+  vertex 10.50 -14.85 0.70
+  vertex 10.50 14.85 0.70
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex -10.50 -14.85 0.70
+  vertex 10.50 14.85 0.70
+  vertex -10.50 14.85 0.70
+ endloop
+endfacet
+facet normal 0 -1 0
+ outer loop
+  vertex -10.50 -14.85 0.00
+  vertex 10.50 -14.85 0.00
+  vertex 10.50 -14.85 0.70
+ endloop
+endfacet
+facet normal 0 -1 0
+ outer loop
+  vertex -10.50 -14.85 0.00
+  vertex 10.50 -14.85 0.70
+  vertex -10.50 -14.85 0.70
+ endloop
+endfacet
+facet normal 1 0 0
+ outer loop
+  vertex 10.50 -14.85 0.00
+  vertex 10.50 14.85 0.00
+  vertex 10.50 14.85 0.70
+ endloop
+endfacet
+facet normal 1 0 0
+ outer loop
+  vertex 10.50 -14.85 0.00
+  vertex 10.50 14.85 0.70
+  vertex 10.50 -14.85 0.70
+ endloop
+endfacet
+facet normal 0 1 0
+ outer loop
+  vertex 10.50 14.85 0.00
+  vertex -10.50 14.85 0.00
+  vertex -10.50 14.85 0.70
+ endloop
+endfacet
+facet normal 0 1 0
+ outer loop
+  vertex 10.50 14.85 0.00
+  vertex -10.50 14.85 0.70
+  vertex 10.50 14.85 0.70
+ endloop
+endfacet
+facet normal -1 0 0
+ outer loop
+  vertex -10.50 14.85 0.00
+  vertex -10.50 -14.85 0.00
+  vertex -10.50 -14.85 0.70
+ endloop
+endfacet
+facet normal -1 0 0
+ outer loop
+  vertex -10.50 14.85 0.00
+  vertex -10.50 -14.85 0.70
+  vertex -10.50 14.85 0.70
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex -6.80 -15.53 3.20
+  vertex -11.53 13.79 3.20
+  vertex 9.20 17.13 3.20
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex -6.80 -15.53 3.20
+  vertex 9.20 17.13 3.20
+  vertex 13.93 -12.19 3.20
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex -6.80 -15.53 3.90
+  vertex 13.93 -12.19 3.90
+  vertex 9.20 17.13 3.90
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex -6.80 -15.53 3.90
+  vertex 9.20 17.13 3.90
+  vertex -11.53 13.79 3.90
+ endloop
+endfacet
+facet normal 0.159 -0.987 0
+ outer loop
+  vertex -6.80 -15.53 3.20
+  vertex 13.93 -12.19 3.20
+  vertex 13.93 -12.19 3.90
+ endloop
+endfacet
+facet normal 0.159 -0.987 0
+ outer loop
+  vertex -6.80 -15.53 3.20
+  vertex 13.93 -12.19 3.90
+  vertex -6.80 -15.53 3.90
+ endloop
+endfacet
+facet normal 0.987 0.159 0
+ outer loop
+  vertex 13.93 -12.19 3.20
+  vertex 9.20 17.13 3.20
+  vertex 9.20 17.13 3.90
+ endloop
+endfacet
+facet normal 0.987 0.159 0
+ outer loop
+  vertex 13.93 -12.19 3.20
+  vertex 9.20 17.13 3.90
+  vertex 13.93 -12.19 3.90
+ endloop
+endfacet
+facet normal -0.159 0.987 0
+ outer loop
+  vertex 9.20 17.13 3.20
+  vertex -11.53 13.79 3.20
+  vertex -11.53 13.79 3.90
+ endloop
+endfacet
+facet normal -0.159 0.987 0
+ outer loop
+  vertex 9.20 17.13 3.20
+  vertex -11.53 13.79 3.90
+  vertex 9.20 17.13 3.90
+ endloop
+endfacet
+facet normal -0.987 -0.159 0
+ outer loop
+  vertex -11.53 13.79 3.20
+  vertex -6.80 -15.53 3.20
+  vertex -6.80 -15.53 3.90
+ endloop
+endfacet
+facet normal -0.987 -0.159 0
+ outer loop
+  vertex -11.53 13.79 3.20
+  vertex -6.80 -15.53 3.90
+  vertex -11.53 13.79 3.90
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex -2.90 -15.80 6.40
+  vertex -12.24 12.39 6.40
+  vertex 7.70 19.00 6.40
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex -2.90 -15.80 6.40
+  vertex 7.70 19.00 6.40
+  vertex 17.04 -9.19 6.40
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex -2.90 -15.80 7.10
+  vertex 17.04 -9.19 7.10
+  vertex 7.70 19.00 7.10
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex -2.90 -15.80 7.10
+  vertex 7.70 19.00 7.10
+  vertex -12.24 12.39 7.10
+ endloop
+endfacet
+facet normal 0.315 -0.949 0
+ outer loop
+  vertex -2.90 -15.80 6.40
+  vertex 17.04 -9.19 6.40
+  vertex 17.04 -9.19 7.10
+ endloop
+endfacet
+facet normal 0.315 -0.949 0
+ outer loop
+  vertex -2.90 -15.80 6.40
+  vertex 17.04 -9.19 7.10
+  vertex -2.90 -15.80 7.10
+ endloop
+endfacet
+facet normal 0.949 0.315 0
+ outer loop
+  vertex 17.04 -9.19 6.40
+  vertex 7.70 19.00 6.40
+  vertex 7.70 19.00 7.10
+ endloop
+endfacet
+facet normal 0.949 0.315 0
+ outer loop
+  vertex 17.04 -9.19 6.40
+  vertex 7.70 19.00 7.10
+  vertex 17.04 -9.19 7.10
+ endloop
+endfacet
+facet normal -0.315 0.949 0
+ outer loop
+  vertex 7.70 19.00 6.40
+  vertex -12.24 12.39 6.40
+  vertex -12.24 12.39 7.10
+ endloop
+endfacet
+facet normal -0.315 0.949 0
+ outer loop
+  vertex 7.70 19.00 6.40
+  vertex -12.24 12.39 7.10
+  vertex 7.70 19.00 7.10
+ endloop
+endfacet
+facet normal -0.949 -0.315 0
+ outer loop
+  vertex -12.24 12.39 6.40
+  vertex -2.90 -15.80 6.40
+  vertex -2.90 -15.80 7.10
+ endloop
+endfacet
+facet normal -0.949 -0.315 0
+ outer loop
+  vertex -12.24 12.39 6.40
+  vertex -2.90 -15.80 7.10
+  vertex -12.24 12.39 7.10
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex 1.14 -15.62 9.60
+  vertex -12.57 10.72 9.60
+  vertex 6.06 20.42 9.60
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex 1.14 -15.62 9.60
+  vertex 6.06 20.42 9.60
+  vertex 19.77 -5.92 9.60
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex 1.14 -15.62 10.30
+  vertex 19.77 -5.92 10.30
+  vertex 6.06 20.42 10.30
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex 1.14 -15.62 10.30
+  vertex 6.06 20.42 10.30
+  vertex -12.57 10.72 10.30
+ endloop
+endfacet
+facet normal 0.462 -0.887 0
+ outer loop
+  vertex 1.14 -15.62 9.60
+  vertex 19.77 -5.92 9.60
+  vertex 19.77 -5.92 10.30
+ endloop
+endfacet
+facet normal 0.462 -0.887 0
+ outer loop
+  vertex 1.14 -15.62 9.60
+  vertex 19.77 -5.92 10.30
+  vertex 1.14 -15.62 10.30
+ endloop
+endfacet
+facet normal 0.887 0.462 0
+ outer loop
+  vertex 19.77 -5.92 9.60
+  vertex 6.06 20.42 9.60
+  vertex 6.06 20.42 10.30
+ endloop
+endfacet
+facet normal 0.887 0.462 0
+ outer loop
+  vertex 19.77 -5.92 9.60
+  vertex 6.06 20.42 10.30
+  vertex 19.77 -5.92 10.30
+ endloop
+endfacet
+facet normal -0.462 0.887 0
+ outer loop
+  vertex 6.06 20.42 9.60
+  vertex -12.57 10.72 9.60
+  vertex -12.57 10.72 10.30
+ endloop
+endfacet
+facet normal -0.462 0.887 0
+ outer loop
+  vertex 6.06 20.42 9.60
+  vertex -12.57 10.72 10.30
+  vertex 6.06 20.42 10.30
+ endloop
+endfacet
+facet normal -0.887 -0.462 0
+ outer loop
+  vertex -12.57 10.72 9.60
+  vertex 1.14 -15.62 9.60
+  vertex 1.14 -15.62 10.30
+ endloop
+endfacet
+facet normal -0.887 -0.462 0
+ outer loop
+  vertex -12.57 10.72 9.60
+  vertex 1.14 -15.62 10.30
+  vertex -12.57 10.72 10.30
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex 5.25 -14.98 12.80
+  vertex -12.49 8.84 12.80
+  vertex 4.35 21.38 12.80
+ endloop
+endfacet
+facet normal 0 0 -1
+ outer loop
+  vertex 5.25 -14.98 12.80
+  vertex 4.35 21.38 12.80
+  vertex 22.09 -2.44 12.80
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex 5.25 -14.98 13.50
+  vertex 22.09 -2.44 13.50
+  vertex 4.35 21.38 13.50
+ endloop
+endfacet
+facet normal 0 0 1
+ outer loop
+  vertex 5.25 -14.98 13.50
+  vertex 4.35 21.38 13.50
+  vertex -12.49 8.84 13.50
+ endloop
+endfacet
+facet normal 0.597 -0.802 0
+ outer loop
+  vertex 5.25 -14.98 12.80
+  vertex 22.09 -2.44 12.80
+  vertex 22.09 -2.44 13.50
+ endloop
+endfacet
+facet normal 0.597 -0.802 0
+ outer loop
+  vertex 5.25 -14.98 12.80
+  vertex 22.09 -2.44 13.50
+  vertex 5.25 -14.98 13.50
+ endloop
+endfacet
+facet normal 0.802 0.597 0
+ outer loop
+  vertex 22.09 -2.44 12.80
+  vertex 4.35 21.38 12.80
+  vertex 4.35 21.38 13.50
+ endloop
+endfacet
+facet normal 0.802 0.597 0
+ outer loop
+  vertex 22.09 -2.44 12.80
+  vertex 4.35 21.38 13.50
+  vertex 22.09 -2.44 13.50
+ endloop
+endfacet
+facet normal -0.597 0.802 0
+ outer loop
+  vertex 4.35 21.38 12.80
+  vertex -12.49 8.84 12.80
+  vertex -12.49 8.84 13.50
+ endloop
+endfacet
+facet normal -0.597 0.802 0
+ outer loop
+  vertex 4.35 21.38 12.80
+  vertex -12.49 8.84 13.50
+  vertex 4.35 21.38 13.50
+ endloop
+endfacet
+facet normal -0.802 -0.597 0
+ outer loop
+  vertex -12.49 8.84 12.80
+  vertex 5.25 -14.98 12.80
+  vertex 5.25 -14.98 13.50
+ endloop
+endfacet
+facet normal -0.802 -0.597 0
+ outer loop
+  vertex -12.49 8.84 12.80
+  vertex 5.25 -14.98 13.50
+  vertex -12.49 8.84 13.50
+ endloop
+endfacet
+endsolid pdfqa
+```
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[PDF dropped on the page] --> B[(Queue in SQLite)]
+  B --> C[Check file]
+  C --> D[Read pages in parallel<br>OCR only where needed]
+  D --> E[Clean and split<br>each page]
+  E --> F[Embed and find names]
+  F --> G[(Passages, vectors,<br>keyword index)]
+  Q[Question] --> H[Meaning: HNSW graph]
+  Q --> I[Keywords: FTS5]
+  G --> H & I
+  H & I --> J[Merge, then re-read<br>the best 24]
+  J --> K[Answer and page]
+```
+
+- **Nothing is lost when it stops.** The queue lives in the database and each batch of pages is saved as it is read. Start the app again and it carries on.
+- **Documents are searchable one by one.** You don't wait for the whole library.
+- **SQLite is the only source of truth.** The vector graph is a cache, rebuilt automatically if the file is lost or damaged.
+- **Your documents stay on your computer.** The models run locally.
+- **Answers are quotes.** pdfqa returns sentences from your documents. It doesn't write new ones.
+
+| Folder | What's in it |
+|---|---|
+| `engine/` | Storage, ingestion, vector index, search, API, benchmark |
+| `extraction/`, `ocr/`, `cleaner/`, `validation/` | Turning a PDF into clean text |
+| `web/` | The product page and its 3D scenes. No build step |
+| `samples/` | Text of 14 public sustainability reports |
+
+## How it scales
+
+<img src="docs/media/speed.webp" alt="A path drops through three layers of points, beside a chart comparing work per search" width="100%">
+
+Growing the library 100 times makes each search do 2.3 times the work:
+
+| Passages | Compared per search | Graph search time | True top 10 found | Vector index size |
+|---:|---:|---:|---:|---:|
+| 1,000 | 627 | 0.10 ms | 98% | 1 MB |
+| 3,000 | 912 | 0.14 ms | 99% | 3 MB |
+| 10,000 | 1,131 | 0.17 ms | 99% | 9 MB |
+| 30,000 | 1,308 | 0.24 ms | 97% | 27 MB |
+| 100,000 | 1,452 | 0.41 ms | 94% | 90 MB |
+
+Measured on an Apple M3 Pro with synthetic 384-dimension vectors. Repeat it with `python app.py bench`. A full search also embeds the question and re-reads up to 24 passages, which takes most of the time, about half a second, and doesn't grow with the library.
+
+**About O(log n).** Search by meaning takes about O(log n) time in practice; HNSW doesn't guarantee it in the worst case. Looking up a keyword is O(log n), plus time to rank the passages that contain it. Storage is O(n): keeping every passage takes room for every passage, and no design avoids that.
+
+## Commands
+
+```bash
+python app.py                  # open the product page
+python app.py add ~/Reports    # add a whole folder
+python app.py download         # fetch and add the pdfQA-Benchmark PDFs
+python app.py bench            # measure scaling
+python -m pytest               # run the tests
+```
+
+There is no login, so the server only listens on your own computer. Put it behind something that checks who is asking before using `--host` to share it.
+
+## API
+
+Interactive reference at <http://127.0.0.1:8000/docs>.
+
+```bash
+curl -F "files=@report.pdf" http://127.0.0.1:8000/api/documents
+
+curl http://127.0.0.1:8000/api/search \
+  -H "Content-Type: application/json" \
+  -d '{"query": "How is water use being reduced?"}'
+```
 
 ---
 
-## 🏗️ Architecture
+© 2026 Arnav Puggal. All rights reserved.
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│                           app.py (Main)                             │
-│  1. Download dataset   2. Discover PDFs   3. Launch threads          │
-└────────┬─────────────────────────────────────────┬───────────────────┘
-         │                                         │
-   ┌─────▼──────┐                          ┌──────▼─────────┐
-   │ Controller  │──── queue.Queue ────────▶│  Worker (× N)  │
-   │ (Producer)  │     (thread-safe)        │  (Consumer)    │
-   │             │                          │                │
-   │ • Discover  │                          │ • pdfplumber   │
-   │ • Validate  │                          │ • OCR fallback │
-   │ • Enqueue   │                          │ • Layout       │
-   │ • Progress  │                          │ • Clean        │
-   │ • Stats     │                          │ • Save .txt    │
-   └─────┬───────┘                          └──────┬─────────┘
-         │                                         │
-         └────────────────────┬────────────────────┘
-                              │
-                    ┌─────────▼─────────┐
-                    │ Phase 7: Semantic │
-                    │ Enrichment        │
-                    └─────────┬─────────┘
-                              │
-   ┌──────────────────────────▼────────────────────────────┐
-   │  • Parse Hierarchy     • Semantic Chunking            │
-   │  • Embeddings (ST)     • Knowledge Graph (spaCy)      │
-   │  • SQLite Storage      • FAISS / BM25 Indexing        │
-   └──────────────────────────┬────────────────────────────┘
-                              │
-                    ┌─────────▼─────────┐
-                    │   FastAPI Server  │
-                    │ (Hybrid Search)   │
-                    └───────────────────┘
-```
-
-### Pipeline Flow
-
-```
-Download → Discover → Validate → Enqueue → Extract → OCR* → Clean → Save → Parse → Chunk → Embed → Store
-                                                      ↑
-                                            * OCR only when pdfplumber
-                                              returns None/empty (per page)
-```
-
----
-
-## 📁 Project Structure
-
-```
-PDFQA_PIPELINE/
-│
-├── app.py                          # Main entry point (Runs Phases 1-7)
-├── config.py                       # Central configuration
-├── requirements.txt                # Python dependencies
-├── README.md                       # This file
-│
-├── controller/                     # Producer — validates & enqueues PDFs
-├── worker/                         # Consumer — extracts, cleans, saves .txt
-├── downloader/                     # HuggingFace dataset downloader
-├── validation/                     # 10-check validation pipeline & Virus scanning
-├── extraction/                     # Hybrid Extractor (pdfplumber + OCR), Layout
-├── cleaner/                        # Post-extraction text normalisation
-├── ocr/                            # Tesseract OCR & OpenCV preprocessing
-├── queue_manager/                  # Thread-safe task queue
-├── utils/                          # Logging, colors, file I/O
-│
-├── storage/                        # ✨ NEW: Persistence Layer
-│   ├── database.py                 # SQLite WAL mode connection manager
-│   ├── models.py                   # Plain Dataclasses (Document, Chunk, Entity, etc.)
-│   └── repository.py               # CRUD operations
-│
-├── semantic/                       # ✨ NEW: Intelligence Layer
-│   ├── document_parser.py          # Builds Section hierarchy from flat text
-│   ├── chunker.py                  # Structure-aware semantic chunking
-│   ├── document_representation.py  # Canonical JSON builder
-│   ├── embeddings.py               # sentence-transformers batch embedding
-│   ├── knowledge_graph.py          # spaCy NER and relationship extraction
-│   └── metadata_enricher.py        # TF-based keyword and doc type extraction
-│
-├── search/                         # ✨ NEW: Search Engine
-│   ├── bm25_index.py               # Lexical search (rank_bm25)
-│   ├── vector_store.py             # Semantic search (faiss-cpu)
-│   ├── hybrid_search.py            # Reciprocal Rank Fusion (RRF)
-│   ├── reranker.py                 # Cross-encoder reranking
-│   ├── query_engine.py             # Intent classification & routing
-│   └── context_expander.py         # Parent/Child adjacent chunk retrieval
-│
-├── api/                            # ✨ NEW: REST Server
-│   ├── server.py                   # FastAPI application
-│   ├── routes_search.py            # Hybrid search endpoints
-│   ├── routes_documents.py         # Document retrieval endpoints
-│   └── routes_graph.py             # Knowledge Graph endpoints
-│
-├── dataset/                        # Downloaded PDFs
-└── extracted_files/                # Output .txt files
-```
-
----
-
-## 🚀 Installation
-
-### 1. System Dependencies
-
-**macOS** (Homebrew):
-```bash
-brew install tesseract poppler libmagic
-```
-
-**Ubuntu / Debian**:
-```bash
-sudo apt-get update
-sudo apt-get install -y tesseract-ocr poppler-utils libmagic1
-```
-
-**Windows** (Chocolatey):
-```powershell
-choco install tesseract poppler
-```
-
-### 2. Python Dependencies
-
-```bash
-# Python 3.12+ required
-python -m venv venv
-source venv/bin/activate        # Linux/macOS
-# venv\Scripts\activate         # Windows
-
-pip install -r requirements.txt
-```
-
-*(Optional)* Run `python -m spacy download en_core_web_sm` to pre-download the spaCy NER model for the Knowledge Graph.
-
-### 3. Optional: ClamAV (Virus Scanning)
-
-```bash
-# macOS
-brew install clamav
-
-# Ubuntu
-sudo apt-get install clamav clamav-daemon
-sudo freshclam
-sudo systemctl start clamav-daemon
-```
-
-If ClamAV is not installed, the pipeline will log a warning and skip virus scanning gracefully.
-
-### 4. Downloading the Dataset
-
-If anyone wants to download the whole dataset, just download it using the following steps and place it in the `pdfQA-Benchmark` folder.
-
-[pdfQA-Benchmark Dataset](https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark/tree/main/real-pdfQA/01.2_Input_Files_PDF)
-
-#### Method 1 (Recommended): Git LFS
-
-**Step 1: Install Git LFS**
-- **macOS (Homebrew)**: `brew install git-lfs`
-- **Ubuntu**: `sudo apt install git-lfs`
-- **Windows**: Download from [git-lfs.com](https://git-lfs.com/)
-
-**Step 2: Initialize Git LFS**
-```bash
-git lfs install
-```
-
-**Step 3: Clone the Dataset**
-Open Terminal, navigate to where you want the dataset (e.g., `cd ~/Documents`), then run:
-```bash
-git clone https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark
-```
-Git LFS will automatically download all PDF files. After completion, you'll have:
-```text
-pdfQA-Benchmark/
-└── real-pdfQA/
-    └── 01.2_Input_Files_PDF/
-        ├── ClimRetrieve/
-        ├── ClimateFinanceBench/
-        ├── FeTaQA/
-        ├── FinQA/
-        ├── FinanceBench/
-        ├── NaturalQuestions/
-        ├── PaperTab/
-        ├── PaperText/
-        └── Tat-QA/
-```
-
-#### Method 2 (Recommended if you only want the PDFs)
-
-Install the Hugging Face CLI:
-```bash
-pip install -U "huggingface_hub[cli]"
-
-huggingface-cli download pdfqa/pdfQA-Benchmark \
-    --repo-type dataset \
-    --local-dir pdfQA-Benchmark \
-    --include "real-pdfQA/01.2_Input_Files_PDF/**"
-```
-
-#### Method 3 (Python)
-
-You can also use Python to download it:
-```python
-from huggingface_hub import snapshot_download
-
-snapshot_download(
-    repo_id="pdfqa/pdfQA-Benchmark",
-    repo_type="dataset",
-    local_dir="pdfQA-Benchmark",
-    allow_patterns=["real-pdfQA/01.2_Input_Files_PDF/*"]
-)
-```
-
-#### Verifying the Download
-After downloading using any method, you should see multiple PDF files inside the respective subdirectories under `pdfQA-Benchmark/real-pdfQA/01.2_Input_Files_PDF/`.
-
----
-
-## ▶️ Execution
-
-### 1. Run the Processing Pipeline
-
-```bash
-cd PDFQA_PIPELINE
-source venv/bin/activate
-python app.py
-```
-
-The pipeline will:
-1. ✅ Download missing dataset files
-2. ✅ Discover all PDFs
-3. ✅ Validate each PDF (10 security & integrity checks)
-4. ✅ Extract text via Hybrid Engine (pdfplumber + OCR)
-5. ✅ Save `.txt` files
-6. ✅ **[NEW] Phase 7:** Parse into hierarchical sections, chunk, embed, extract knowledge graph, and save to SQLite/FAISS.
-
-### 2. Run the API Server
-
-Once the pipeline has processed the documents, you can query them using the FastAPI server:
-
-```bash
-source venv/bin/activate
-python -m api.server
-```
-
-The server runs on `http://0.0.0.0:8000`. 
-Interactive API documentation:
-- **Swagger UI:** `http://localhost:8000/docs`
-- **ReDoc:** `http://localhost:8000/redoc`
-
----
-
-## ⚙️ Configuration
-
-All settings are in [`config.py`](config.py). Key parameters include:
-
-| Setting | Default | Description |
-|---|---|---|
-| `worker_count` | `4` | Parallel extraction threads |
-| `chunk_target_tokens`| `512` | Token length per semantic chunk |
-| `chunk_overlap_tokens`| `64` | Overlap for semantic continuity |
-| `embedding_model` | `all-MiniLM-L6-v2` | sentence-transformers model |
-| `db_path` | `storage_data/pdfqa.db` | SQLite database path |
-| `faiss_index_dir` | `storage_data/faiss_index`| FAISS vector store path |
-
----
-
-## 🔍 Hybrid Search Engine
-
-The new search engine is highly advanced:
-1. **Query Intent Routing:** Analyzes queries (e.g., "compare X and Y", "what is Z") to adjust the blend of lexical vs semantic retrieval (`alpha` value).
-2. **Dual Retrieval:** Queries the BM25 Index (exact keywords) and FAISS Vector Store (semantic meaning) concurrently.
-3. **Reciprocal Rank Fusion (RRF):** Intelligently merges the rankings from both retrievers.
-4. **Cross-Encoder Reranking:** Re-scores the top hits using a cross-encoder model for maximum precision.
-5. **Context Expansion:** Fetches adjacent chunks and parent headings from the SQLite database to provide LLMs with complete surrounding context.
-
----
-
-## 📊 Knowledge Graph
-
-During **Phase 7**, the pipeline runs Named Entity Recognition (NER) via spaCy to identify critical entities (Organizations, People, Tech, Locations). It maps co-occurrences within sentences to build a dense Knowledge Graph of relationships. 
-This is stored relationally in SQLite and queryable via the `/api/v1/graph/` endpoints.
-
----
-
-## 📝 License
-
-This project processes the [pdfQA-Benchmark](https://huggingface.co/datasets/pdfqa/pdfQA-Benchmark) dataset, which is released under the **MIT License**.
-
----
-
-*Built with enterprise-grade engineering practices: type hints, dataclasses, SOLID principles, PEP 8, logging, modular architecture, and comprehensive testing.*
+3D by [three.js](https://threejs.org) (MIT). Typeface: [Archivo](https://github.com/Omnibus-Type/Archivo) (OFL).

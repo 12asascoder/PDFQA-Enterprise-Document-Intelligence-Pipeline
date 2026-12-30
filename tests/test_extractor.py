@@ -20,7 +20,6 @@ def cfg(tmp_path: Path) -> PipelineConfig:
     return PipelineConfig(
         project_root=tmp_path,
         dataset_dir=tmp_path / "dataset",
-        extracted_dir=tmp_path / "extracted",
         logs_dir=tmp_path / "logs",
     )
 

@@ -31,7 +31,6 @@ def cfg(tmp_path: Path) -> PipelineConfig:
     return PipelineConfig(
         project_root=tmp_path,
         dataset_dir=tmp_path / "dataset",
-        extracted_dir=tmp_path / "extracted",
         logs_dir=tmp_path / "logs",
         virus_scan_enabled=False,  # no ClamAV in CI
     )
@@ -102,7 +101,6 @@ class TestDocumentValidator:
         small_cfg = PipelineConfig(
             project_root=cfg.project_root,
             dataset_dir=cfg.dataset_dir,
-            extracted_dir=cfg.extracted_dir,
             logs_dir=cfg.logs_dir,
             max_file_size_bytes=100,
             virus_scan_enabled=False,

@@ -1,48 +1,34 @@
-# =============================================================================
-# PDFQA Pipeline — Python Dependencies
-# =============================================================================
-# Install with:  pip install -r requirements.txt
-#
-# System-level prerequisites (install BEFORE pip):
-#   macOS   : brew install tesseract poppler libmagic
-#   Ubuntu  : sudo apt-get install tesseract-ocr poppler-utils libmagic1
-#   Windows : choco install tesseract poppler
-# =============================================================================
+# Web
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.12
 
-# --- PDF Processing --------------------------------------------------------
-pdfplumber>=0.11.0
-PyMuPDF>=1.24.0
+# Search: HNSW graph, plus embedding and re-ranking models on ONNX
+usearch>=2.16
+fastembed>=0.5
+numpy>=1.26
 
-# --- OCR -------------------------------------------------------------------
-pytesseract==0.3.13
-tqdm==4.66.2
+# Names
+spacy>=3.8,<3.9
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
 
-# Semantic & Search Dependencies
-sentence-transformers>=2.5.0
-faiss-cpu>=1.8.0
-rank-bm25>=0.2.2
-spacy>=3.7.0
-fastapi>=0.110.0
-uvicorn>=0.28.0
-pydantic>=2.6.0
-numpy>=1.26.0
-pdf2image>=1.17.0
+# Reading PDFs
+pdfplumber>=0.11
+PyMuPDF>=1.24
 
-# --- Image Processing ------------------------------------------------------
-opencv-python>=4.10.0
-Pillow>=10.0.0
+# Scanned pages (also needs the Tesseract program)
+pytesseract>=0.3.13
+opencv-python-headless>=4.10
+Pillow>=10
 
-# --- File Validation -------------------------------------------------------
+# File checks (each is skipped when its system library is missing)
 python-magic>=0.4.27
+pyclamd>=0.4
 
-# --- Virus Scanning (optional — graceful skip if ClamAV not installed) -----
-pyclamd>=0.4.0
+# Dataset download
+requests>=2.32
+tqdm>=4.66
 
-# --- Networking / Download --------------------------------------------------
-requests>=2.32.0
-
-# --- Progress Bars ----------------------------------------------------------
-tqdm>=4.66.0
-
-# --- Testing ----------------------------------------------------------------
-pytest>=8.0.0
+# Tests
+pytest>=8
+httpx>=0.27

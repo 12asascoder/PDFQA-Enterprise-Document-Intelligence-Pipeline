@@ -1,3 +1,5 @@
+> Archived: this describes version 1. The current design is in the [README](../../README.md).
+
 # PDFQA Pipeline — Semantic Intelligence Update Log
 
 This document serves as a comprehensive overview of all architectural enhancements, new methodologies, and shifting paradigms introduced to the PDFQA pipeline. The primary directive for this update was to **extend** the existing extraction pipeline with production-grade semantic document understanding, hybrid search, and knowledge graph capabilities—without altering or breaking the core extraction logic.
