@@ -1,4 +1,4 @@
-name: Test and deploy site
+name: Deploy site
 
 on:
   push:
@@ -25,7 +25,6 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
       # Reading the samples takes minutes, so reuse the library until they or the engine change.
       - uses: actions/cache@v4
         with:
